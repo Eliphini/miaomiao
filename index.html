@@ -35,6 +35,20 @@
         .tab-active { border-bottom: 2px solid #ec4899; color: #db2777; font-weight: bold; }
         .tab-inactive { color: #6b7280; }
         .tab-inactive:hover { color: #ec4899; }
+        
+        /* 修复 iOS Safari 原生表单组件宽度溢出和灰色背景问题 */
+        input[type="date"], input[type="time"], select {
+            -webkit-appearance: none;
+            appearance: none;
+            background-color: #ffffff;
+        }
+        select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.75rem center;
+            background-repeat: no-repeat;
+            background-size: 1.2em 1.2em;
+            padding-right: 2.2rem;
+        }
     </style>
 </head>
 <body class="bg-brand-50 min-h-screen font-sans text-gray-800">
@@ -66,14 +80,14 @@
             <button onclick="switchTab('tab-mother')" id="btn-tab-mother" class="pb-2 px-1 whitespace-nowrap tab-inactive transition">
                 <i class="fas fa-fish mr-1"></i>niko孕后饮食
             </button>
-            <button onclick="switchTab('tab-guide')" id="btn-tab-guide" class="pb-2 px-1 whitespace-nowrap tab-inactive transition">
-                <i class="fas fa-book-medical mr-1"></i>繁育科普
-            </button>
             <button onclick="switchTab('tab-wuyazai')" id="btn-tab-wuyazai" class="pb-2 px-1 whitespace-nowrap tab-inactive transition">
                 <i class="fas fa-cat mr-1"></i>无牙仔饮食
             </button>
             <button onclick="switchTab('tab-disease')" id="btn-tab-disease" class="pb-2 px-1 whitespace-nowrap tab-inactive transition">
                 <i class="fas fa-notes-medical mr-1"></i>疾病与用药记录
+            </button>
+            <button onclick="switchTab('tab-guide')" id="btn-tab-guide" class="pb-2 px-1 whitespace-nowrap tab-inactive transition">
+                <i class="fas fa-book-medical mr-1"></i>繁育科普
             </button>
         </div>
     </header>
@@ -90,33 +104,37 @@
                     <!-- 小猫标签渲染区 -->
                 </div>
                 <div class="flex gap-2">
-                    <input type="text" id="new-kitten-name" placeholder="输入小猫昵称 (如: 老大)" class="border rounded-lg px-3 py-2 flex-1 focus:outline-none focus:ring-2 focus:ring-brand-500">
-                    <button onclick="addKitten()" class="bg-brand-500 hover:bg-brand-600 text-white px-4 py-2 rounded-lg transition shadow-sm">添加</button>
+                    <input type="text" id="new-kitten-name" placeholder="输入小猫昵称 (如: 老大)" class="border rounded-lg px-3 py-2 flex-1 min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <button onclick="addKitten()" class="bg-brand-500 hover:bg-brand-600 text-white px-4 py-2 rounded-lg transition shadow-sm whitespace-nowrap flex-shrink-0">添加</button>
                 </div>
             </div>
 
             <!-- 记录今日体重 -->
             <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-brand-100">
                 <h2 class="text-lg font-bold text-brand-900 mb-4"><i class="fas fa-plus-circle mr-2 text-brand-500"></i>记录体重</h2>
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div class="md:col-span-2">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                    <div class="md:col-span-4 min-w-0">
                         <label class="block text-sm text-gray-600 mb-1">日期与时间</label>
                         <div class="flex gap-2">
-                            <input type="date" id="weight-date" class="border rounded-lg px-3 py-2 flex-1 focus:outline-none focus:ring-2 focus:ring-brand-500">
-                            <input type="time" id="weight-time" class="border rounded-lg px-3 py-2 flex-1 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <input type="date" id="weight-date" class="border rounded-lg px-3 py-2 w-[60%] min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <input type="time" id="weight-time" class="border rounded-lg px-2 py-2 w-[40%] min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-center">
                         </div>
                     </div>
-                    <div>
+                    <div class="md:col-span-3 min-w-0">
                         <label class="block text-sm text-gray-600 mb-1">选择小猫</label>
-                        <select id="weight-kitten-select" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <select id="weight-kitten-select" class="border rounded-lg px-3 py-2 w-full min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
                             <!-- 选项动态生成 -->
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-sm text-gray-600 mb-1">体重 (克)</label>
+                    <div class="md:col-span-5 min-w-0">
+                        <label class="block text-sm text-gray-600 mb-1">体重</label>
                         <div class="flex gap-2">
-                            <input type="number" id="weight-value" placeholder="例如: 120" class="border rounded-lg px-3 py-2 flex-1 focus:outline-none focus:ring-2 focus:ring-brand-500">
-                            <button onclick="addWeight()" class="bg-brand-500 hover:bg-brand-600 text-white px-4 py-2 rounded-lg transition shadow-sm whitespace-nowrap">记录</button>
+                            <input type="number" id="weight-value" step="any" placeholder="如: 120或1.2" class="border rounded-lg px-3 py-2 flex-1 min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <select id="weight-unit" class="border rounded-lg pl-2 pr-7 py-2 min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 flex-shrink-0 text-gray-700">
+                                <option value="g">g</option>
+                                <option value="kg">kg</option>
+                            </select>
+                            <button onclick="addWeight()" class="bg-brand-500 hover:bg-brand-600 text-white px-4 py-2 rounded-lg transition shadow-sm whitespace-nowrap flex-shrink-0">记录</button>
                         </div>
                     </div>
                 </div>
@@ -151,26 +169,26 @@
             <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-brand-100">
                 <h2 class="text-lg font-bold text-brand-900 mb-4"><i class="fas fa-utensils mr-2 text-brand-500"></i>添加niko饮食记录</h2>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                    <div>
+                    <div class="min-w-0">
                         <label class="block text-sm text-gray-600 mb-1">日期</label>
-                        <input type="date" id="diet-date" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <input type="date" id="diet-date" class="border rounded-lg px-3 py-2 w-full min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <label class="block text-sm text-gray-600 mb-1">时段/餐别</label>
-                        <select id="diet-meal" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <select id="diet-meal" class="border rounded-lg px-3 py-2 w-full min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
                             <option value="早餐">早餐</option>
                             <option value="晚餐">晚餐</option>
                             <option value="加餐/营养品">加餐/营养品</option>
                         </select>
                     </div>
                 </div>
-                <div class="mb-4">
+                <div class="mb-4 min-w-0">
                     <label class="block text-sm text-gray-600 mb-1">食物内容 (若仅记录状态可不填)</label>
-                    <input type="text" id="diet-food" placeholder="例如: 巅峰主食罐头 + 液体钙1支" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <input type="text" id="diet-food" placeholder="例如: 巅峰主食罐头 + 液体钙1支" class="border rounded-lg px-3 py-2 w-full min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
                 </div>
-                <div class="mb-4">
+                <div class="mb-4 min-w-0">
                     <label class="block text-sm text-gray-600 mb-1">niko状态/备注</label>
-                    <input type="text" id="diet-notes" placeholder="例如: 胃口很好，奶水充足，无气喘" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <input type="text" id="diet-notes" placeholder="例如: 胃口很好，奶水充足，无气喘" class="border rounded-lg px-3 py-2 w-full min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
                 </div>
                 <button onclick="addDiet()" class="bg-brand-500 hover:bg-brand-600 text-white px-4 py-2 rounded-lg transition shadow-sm w-full md:w-auto">保存niko记录</button>
             </div>
@@ -193,6 +211,129 @@
                         </tbody>
                     </table>
                 </div>
+            </div>
+        </div>
+
+        <!-- ==================== 标签页 4: 无牙仔饮食 ==================== -->
+        <div id="tab-wuyazai" class="space-y-6 hidden">
+            <!-- 饮食输入单 -->
+            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-blue-100">
+                <h2 class="text-lg font-bold text-blue-900 mb-4"><i class="fas fa-utensils mr-2 text-blue-500"></i>添加无牙仔饮食记录</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div class="min-w-0">
+                        <label class="block text-sm text-gray-600 mb-1">日期</label>
+                        <input type="date" id="wuyazai-date" class="border rounded-lg px-3 py-2 w-full min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="min-w-0">
+                        <label class="block text-sm text-gray-600 mb-1">时段/餐别</label>
+                        <select id="wuyazai-meal" class="border rounded-lg px-3 py-2 w-full min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="早餐">早餐</option>
+                            <option value="晚餐">晚餐</option>
+                            <option value="加餐/营养品">加餐/营养品</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-4 min-w-0">
+                    <label class="block text-sm text-gray-600 mb-1">食物内容 (若仅记录状态可不填)</label>
+                    <input type="text" id="wuyazai-food" placeholder="例如: 处方罐头 / 营养膏" class="border rounded-lg px-3 py-2 w-full min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="mb-4 min-w-0">
+                    <label class="block text-sm text-gray-600 mb-1">无牙仔状态/备注</label>
+                    <input type="text" id="wuyazai-notes" placeholder="例如: 精神好转，大便正常，后腿有力" class="border rounded-lg px-3 py-2 w-full min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <button onclick="addWuyazaiDiet()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition shadow-sm w-full md:w-auto">保存无牙仔记录</button>
+            </div>
+
+            <!-- 饮食历史数据表 -->
+            <div class="bg-white rounded-xl shadow-sm border border-blue-100 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[700px]">
+                        <thead class="bg-blue-50 text-blue-900 text-sm border-b border-blue-100">
+                            <tr>
+                                <th class="p-3 font-semibold whitespace-nowrap w-24">日期</th>
+                                <th class="p-3 font-semibold text-center">早餐</th>
+                                <th class="p-3 font-semibold text-center">晚餐</th>
+                                <th class="p-3 font-semibold text-center">加餐/营养品</th>
+                                <th class="p-3 font-semibold text-center w-[25%]">无牙仔状态</th>
+                            </tr>
+                        </thead>
+                        <tbody id="wuyazai-table-body" class="text-sm">
+                            <!-- 数据动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 标签页 5: 疾病与用药记录 ==================== -->
+        <div id="tab-disease" class="space-y-6 hidden">
+            
+            <!-- 疾病输入单 -->
+            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-purple-100">
+                <h2 class="text-lg font-bold text-purple-900 mb-4"><i class="fas fa-notes-medical mr-2 text-purple-500"></i>添加生病护理记录</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div class="min-w-0">
+                        <label class="block text-sm text-gray-600 mb-1">日期</label>
+                        <input type="date" id="disease-date" class="border rounded-lg px-3 py-2 w-full min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div class="min-w-0">
+                        <label class="block text-sm text-gray-600 mb-1">生病猫咪名字</label>
+                        <input type="text" id="disease-cat" placeholder="例如: 小黑 / niko" class="border rounded-lg px-3 py-2 w-full min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    </div>
+                </div>
+                <div class="mb-4 min-w-0">
+                    <label class="block text-sm text-gray-600 mb-1">观察症状</label>
+                    <input type="text" id="disease-symptom" placeholder="例如: 后腿无力，走路摇晃" class="border rounded-lg px-3 py-2 w-full min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500">
+                </div>
+                <div class="mb-4 min-w-0">
+                    <label class="block text-sm text-gray-600 mb-1">用药治疗与状态备注</label>
+                    <input type="text" id="disease-treatment" placeholder="例如: 喂食甲钴胺半片，精神不佳" class="border rounded-lg px-3 py-2 w-full min-w-0 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500">
+                </div>
+                <button onclick="addDiseaseRecord()" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg transition shadow-sm w-full md:w-auto">保存疾病记录</button>
+            </div>
+
+            <!-- 疾病历史数据表 -->
+            <div class="bg-white rounded-xl shadow-sm border border-purple-100 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[700px]">
+                        <thead class="bg-purple-50 text-purple-900 text-sm border-b border-purple-100">
+                            <tr>
+                                <th class="p-3 font-semibold whitespace-nowrap w-24">日期</th>
+                                <th class="p-3 font-semibold text-center w-24">病猫</th>
+                                <th class="p-3 font-semibold text-center w-[30%]">症状表现</th>
+                                <th class="p-3 font-semibold text-center">用药治疗与状态</th>
+                            </tr>
+                        </thead>
+                        <tbody id="disease-table-body" class="text-sm">
+                            <!-- 数据动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 猫咪多发性神经炎科普 (移至此处) -->
+            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-l-4 border-l-purple-500 mt-6">
+                <h2 class="text-xl font-bold text-purple-900 mb-4"><i class="fas fa-brain mr-2 text-purple-500"></i>警惕：猫咪多发性神经炎（后躯无力）</h2>
+                <p class="text-sm text-gray-600 mb-3">多发性神经炎通常是由<b>维生素B族严重缺乏（尤其是维生素B1）</b>引起的神经系统病变。产后母猫因大量消耗、哺乳或营养没跟上极易诱发。</p>
+                <ul class="space-y-3 text-gray-700">
+                    <li class="flex items-start">
+                        <i class="fas fa-search text-purple-400 mt-1 mr-2"></i>
+                        <div><b>典型症状观察：</b><br>
+                        • <b>初期</b>：食欲衰退、呕吐、精神沉郁，不愿走动。<br>
+                        • <b>中期（危险信号）</b>：<b>后躯无力、走路摇摇晃晃（像喝醉酒）、无法跳跃上高处</b>、后腿踩棉花感，部分猫咪前肢也可能受累。<br>
+                        • <b>后期</b>：完全瘫痪、肌肉萎缩、瞳孔散大、甚至抽搐休克。</div>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fas fa-pills text-purple-400 mt-1 mr-2"></i>
+                        <div><b>紧急干预与用药：</b><br>
+                        一旦发现后腿无力，<b>请立即就医</b>！切勿拖延。临床常通过皮下或肌肉注射大剂量<b>维生素B1</b>或复合维生素B进行急救。<br>
+                        <b>居家康复/预防：</b>口服 <b>甲钴胺（维生素B12的衍生物，修复神经极佳）</b> 和 <b>猫用复合维生素B族片</b>，坚持服用直至完全康复。</div>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fas fa-ban text-red-400 mt-1 mr-2"></i>
+                        <div><b>饮食禁忌：</b>患病或产后恢复期间，<b>绝对禁止喂食生鱼肉</b>（生鱼体内含有破坏维生素B1的硫胺素酶）。确保主食营养全面，必要时可额外补充营养膏。</div>
+                    </li>
+                </ul>
             </div>
         </div>
 
@@ -301,129 +442,6 @@
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <!-- ==================== 标签页 4: 无牙仔饮食 ==================== -->
-        <div id="tab-wuyazai" class="space-y-6 hidden">
-            <!-- 饮食输入单 -->
-            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-blue-100">
-                <h2 class="text-lg font-bold text-blue-900 mb-4"><i class="fas fa-utensils mr-2 text-blue-500"></i>添加无牙仔饮食记录</h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                    <div>
-                        <label class="block text-sm text-gray-600 mb-1">日期</label>
-                        <input type="date" id="wuyazai-date" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    </div>
-                    <div>
-                        <label class="block text-sm text-gray-600 mb-1">时段/餐别</label>
-                        <select id="wuyazai-meal" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <option value="早餐">早餐</option>
-                            <option value="晚餐">晚餐</option>
-                            <option value="加餐/营养品">加餐/营养品</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="mb-4">
-                    <label class="block text-sm text-gray-600 mb-1">食物内容 (若仅记录状态可不填)</label>
-                    <input type="text" id="wuyazai-food" placeholder="例如: 处方罐头 / 营养膏" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500">
-                </div>
-                <div class="mb-4">
-                    <label class="block text-sm text-gray-600 mb-1">无牙仔状态/备注</label>
-                    <input type="text" id="wuyazai-notes" placeholder="例如: 精神好转，大便正常，后腿有力" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500">
-                </div>
-                <button onclick="addWuyazaiDiet()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition shadow-sm w-full md:w-auto">保存无牙仔记录</button>
-            </div>
-
-            <!-- 饮食历史数据表 -->
-            <div class="bg-white rounded-xl shadow-sm border border-blue-100 overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse min-w-[700px]">
-                        <thead class="bg-blue-50 text-blue-900 text-sm border-b border-blue-100">
-                            <tr>
-                                <th class="p-3 font-semibold whitespace-nowrap w-24">日期</th>
-                                <th class="p-3 font-semibold text-center">早餐</th>
-                                <th class="p-3 font-semibold text-center">晚餐</th>
-                                <th class="p-3 font-semibold text-center">加餐/营养品</th>
-                                <th class="p-3 font-semibold text-center w-[25%]">无牙仔状态</th>
-                            </tr>
-                        </thead>
-                        <tbody id="wuyazai-table-body" class="text-sm">
-                            <!-- 数据动态生成 -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- ==================== 标签页 5: 疾病与用药记录 ==================== -->
-        <div id="tab-disease" class="space-y-6 hidden">
-            
-            <!-- 疾病输入单 -->
-            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-purple-100">
-                <h2 class="text-lg font-bold text-purple-900 mb-4"><i class="fas fa-notes-medical mr-2 text-purple-500"></i>添加生病护理记录</h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                    <div>
-                        <label class="block text-sm text-gray-600 mb-1">日期</label>
-                        <input type="date" id="disease-date" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-purple-500">
-                    </div>
-                    <div>
-                        <label class="block text-sm text-gray-600 mb-1">生病猫咪名字</label>
-                        <input type="text" id="disease-cat" placeholder="例如: 小黑 / niko" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-purple-500">
-                    </div>
-                </div>
-                <div class="mb-4">
-                    <label class="block text-sm text-gray-600 mb-1">观察症状</label>
-                    <input type="text" id="disease-symptom" placeholder="例如: 后腿无力，走路摇晃" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-purple-500">
-                </div>
-                <div class="mb-4">
-                    <label class="block text-sm text-gray-600 mb-1">用药治疗与状态备注</label>
-                    <input type="text" id="disease-treatment" placeholder="例如: 喂食甲钴胺半片，精神不佳" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-purple-500">
-                </div>
-                <button onclick="addDiseaseRecord()" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg transition shadow-sm w-full md:w-auto">保存疾病记录</button>
-            </div>
-
-            <!-- 疾病历史数据表 -->
-            <div class="bg-white rounded-xl shadow-sm border border-purple-100 overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse min-w-[700px]">
-                        <thead class="bg-purple-50 text-purple-900 text-sm border-b border-purple-100">
-                            <tr>
-                                <th class="p-3 font-semibold whitespace-nowrap w-24">日期</th>
-                                <th class="p-3 font-semibold text-center w-24">病猫</th>
-                                <th class="p-3 font-semibold text-center w-[30%]">症状表现</th>
-                                <th class="p-3 font-semibold text-center">用药治疗与状态</th>
-                            </tr>
-                        </thead>
-                        <tbody id="disease-table-body" class="text-sm">
-                            <!-- 数据动态生成 -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- 猫咪多发性神经炎科普 (移至此处) -->
-            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-l-4 border-l-purple-500 mt-6">
-                <h2 class="text-xl font-bold text-purple-900 mb-4"><i class="fas fa-brain mr-2 text-purple-500"></i>警惕：猫咪多发性神经炎（后躯无力）</h2>
-                <p class="text-sm text-gray-600 mb-3">多发性神经炎通常是由<b>维生素B族严重缺乏（尤其是维生素B1）</b>引起的神经系统病变。产后母猫因大量消耗、哺乳或营养没跟上极易诱发。</p>
-                <ul class="space-y-3 text-gray-700">
-                    <li class="flex items-start">
-                        <i class="fas fa-search text-purple-400 mt-1 mr-2"></i>
-                        <div><b>典型症状观察：</b><br>
-                        • <b>初期</b>：食欲衰退、呕吐、精神沉郁，不愿走动。<br>
-                        • <b>中期（危险信号）</b>：<b>后躯无力、走路摇摇晃晃（像喝醉酒）、无法跳跃上高处</b>、后腿踩棉花感，部分猫咪前肢也可能受累。<br>
-                        • <b>后期</b>：完全瘫痪、肌肉萎缩、瞳孔散大、甚至抽搐休克。</div>
-                    </li>
-                    <li class="flex items-start">
-                        <i class="fas fa-pills text-purple-400 mt-1 mr-2"></i>
-                        <div><b>紧急干预与用药：</b><br>
-                        一旦发现后腿无力，<b>请立即就医</b>！切勿拖延。临床常通过皮下或肌肉注射大剂量<b>维生素B1</b>或复合维生素B进行急救。<br>
-                        <b>居家康复/预防：</b>口服 <b>甲钴胺（维生素B12的衍生物，修复神经极佳）</b> 和 <b>猫用复合维生素B族片</b>，坚持服用直至完全康复。</div>
-                    </li>
-                    <li class="flex items-start">
-                        <i class="fas fa-ban text-red-400 mt-1 mr-2"></i>
-                        <div><b>饮食禁忌：</b>患病或产后恢复期间，<b>绝对禁止喂食生鱼肉</b>（生鱼体内含有破坏维生素B1的硫胺素酶）。确保主食营养全面，必要时可额外补充营养膏。</div>
-                    </li>
-                </ul>
             </div>
         </div>
 
@@ -575,13 +593,21 @@
             const time = document.getElementById('weight-time').value || '';
             const kitten = document.getElementById('weight-kitten-select').value;
             const weightStr = document.getElementById('weight-value').value;
+            const unit = document.getElementById('weight-unit').value;
             
             if (!date || !kitten || !weightStr) {
                 showToast('请填写完整信息');
                 return;
             }
 
-            const weight = parseFloat(weightStr);
+            let weight = parseFloat(weightStr);
+            
+            // 如果选择的是kg，则自动乘以1000转为g，保持历史数据和图表单位统一
+            if (unit === 'kg') {
+                weight = weight * 1000;
+            }
+            // 解决浮点数计算精度问题（例如 1.2 * 1000 = 1200.0000000000002）
+            weight = Math.round(weight * 10) / 10;
             
             // 检查是否已存在同日期、同时段、同小猫的记录，如果是则更新
             const existingIndex = state.weights.findIndex(w => w.date === date && (w.time || '') === time && w.kitten === kitten);
@@ -625,7 +651,7 @@
             let headerHtml = `<tr>
                 <th class="p-3 font-semibold whitespace-nowrap">日期与时间</th>`;
             state.kittens.forEach(k => {
-                headerHtml += `<th class="p-3 font-semibold text-center">${k} (g)</th>`;
+                headerHtml += `<th class="p-3 font-semibold text-center">${k}</th>`;
             });
             headerHtml += `<th class="p-3 font-semibold text-right">操作</th></tr>`;
             thead.innerHTML = headerHtml;
@@ -664,8 +690,11 @@
                 state.kittens.forEach(k => {
                     const record = group.records[k];
                     if (record) {
+                        // 智能判断：大于等于1000g显示为kg，否则显示g
+                        const displayWeight = record.weight >= 1000 ? (record.weight / 1000) + ' kg' : record.weight + ' g';
+                        
                         rowHtml += `<td class="p-3 text-brand-600 font-bold text-center group relative">
-                            ${record.weight}
+                            ${displayWeight}
                             <button onclick="deleteSingleWeight('${record.id}')" class="hidden group-hover:inline-flex absolute top-1/2 right-2 transform -translate-y-1/2 w-5 h-5 bg-red-100 text-red-500 rounded-full items-center justify-center text-xs hover:bg-red-200 transition" title="删除单条">
                                 <i class="fas fa-times"></i>
                             </button>
