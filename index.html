@@ -143,8 +143,26 @@
             <!-- 体重折线图 -->
             <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-brand-100">
                 <h2 class="text-lg font-bold text-brand-900 mb-4"><i class="fas fa-chart-line mr-2 text-brand-500"></i>体重变化趋势</h2>
-                <div class="relative h-64 w-full">
-                    <canvas id="weightChart"></canvas>
+                
+                <!-- 克(g) 单位图表容器 -->
+                <div id="chart-g-container" class="mb-6 hidden">
+                    <h3 class="text-sm font-semibold text-brand-600 mb-2 border-l-4 border-brand-400 pl-2">小猫体重 (克 - g)</h3>
+                    <div class="relative h-64 w-full">
+                        <canvas id="weightChartG"></canvas>
+                    </div>
+                </div>
+
+                <!-- 千克(kg) 单位图表容器 -->
+                <div id="chart-kg-container" class="hidden">
+                    <h3 class="text-sm font-semibold text-blue-600 mb-2 border-l-4 border-blue-400 pl-2">成猫体重 (千克 - kg)</h3>
+                    <div class="relative h-64 w-full">
+                        <canvas id="weightChartKg"></canvas>
+                    </div>
+                </div>
+                
+                <!-- 暂无数据提示 -->
+                <div id="chart-empty-state" class="text-center text-gray-400 py-10 hidden">
+                    暂无体重记录，快去添加吧
                 </div>
             </div>
 
@@ -463,7 +481,8 @@
             diseaseRecords: [] // 疾病记录
         };
 
-        let weightChartInstance = null;
+        let weightChartInstanceG = null;
+        let weightChartInstanceKg = null;
 
         // --- 初始化与本地存储 ---
         function loadData() {
@@ -714,7 +733,12 @@
 
         // --- 图表绘制逻辑 ---
         function renderChart() {
-            const ctx = document.getElementById('weightChart').getContext('2d');
+            const ctxG = document.getElementById('weightChartG').getContext('2d');
+            const ctxKg = document.getElementById('weightChartKg').getContext('2d');
+            
+            const containerG = document.getElementById('chart-g-container');
+            const containerKg = document.getElementById('chart-kg-container');
+            const emptyState = document.getElementById('chart-empty-state');
             
             // 获取所有不重复且排序后的 日期+时间 作为X轴标签
             const labelsSet = new Set();
@@ -724,55 +748,89 @@
             });
             const dates = Array.from(labelsSet).sort();
             
-            // 为每只小猫生成一个 Dataset
+            // 为每只小猫生成 Dataset，并进行大小猫分类
+            const datasetsG = [];
+            const datasetsKg = [];
             const colors = ['#ec4899', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444'];
+            let colorIdxG = 0;
+            let colorIdxKg = 0;
             
-            const datasets = state.kittens.map((kitten, index) => {
+            state.kittens.forEach((kitten) => {
+                // 取出该猫的所有体重记录
+                const kittenRecords = state.weights.filter(w => w.kitten === kitten);
+                if (kittenRecords.length === 0) return; // 这只猫还没记录体重，跳过
+                
+                // 找出这只猫的历史最大体重，判断是否 >= 1000g
+                const maxWeight = Math.max(...kittenRecords.map(w => w.weight));
+                const isKgCategory = maxWeight >= 1000;
+                
                 const dataPoints = dates.map(dateTime => {
                     const parts = dateTime.split(' ');
                     const datePart = parts[0];
                     const timePart = parts[1] || '';
                     
-                    const record = state.weights.find(w => w.date === datePart && (w.time || '') === timePart && w.kitten === kitten);
-                    return record ? record.weight : null;
+                    const record = kittenRecords.find(w => w.date === datePart && (w.time || '') === timePart);
+                    if (record) {
+                        // 如果归类为大猫，图表数据除以1000转为kg
+                        return isKgCategory ? (record.weight / 1000) : record.weight;
+                    }
+                    return null;
                 });
 
-                return {
+                const dataset = {
                     label: kitten,
                     data: dataPoints,
-                    borderColor: colors[index % colors.length],
-                    backgroundColor: colors[index % colors.length] + '33',
+                    borderColor: isKgCategory ? colors[colorIdxKg % colors.length] : colors[colorIdxG % colors.length],
+                    backgroundColor: (isKgCategory ? colors[colorIdxKg % colors.length] : colors[colorIdxG % colors.length]) + '33',
                     tension: 0.3,
                     spanGaps: true,
                     pointRadius: 4,
                     pointHoverRadius: 6
                 };
-            });
-
-            if (weightChartInstance) {
-                weightChartInstance.destroy();
-            }
-
-            weightChartInstance = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: dates,
-                    datasets: datasets
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        y: {
-                            title: { display: true, text: '体重 (克)' }
-                        }
-                    },
-                    plugins: {
-                        tooltip: { mode: 'index', intersect: false },
-                        legend: { position: 'top' }
-                    }
+                
+                if (isKgCategory) {
+                    datasetsKg.push(dataset);
+                    colorIdxKg++;
+                } else {
+                    datasetsG.push(dataset);
+                    colorIdxG++;
                 }
             });
+
+            // 销毁旧实例
+            if (weightChartInstanceG) weightChartInstanceG.destroy();
+            if (weightChartInstanceKg) weightChartInstanceKg.destroy();
+            
+            // 控制容器显示与隐藏
+            containerG.classList.toggle('hidden', datasetsG.length === 0);
+            containerKg.classList.toggle('hidden', datasetsKg.length === 0);
+            emptyState.classList.toggle('hidden', datasetsG.length > 0 || datasetsKg.length > 0);
+
+            // 实例化克(g)图表
+            if (datasetsG.length > 0) {
+                weightChartInstanceG = new Chart(ctxG, {
+                    type: 'line',
+                    data: { labels: dates, datasets: datasetsG },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        scales: { y: { title: { display: true, text: '体重 (g)' } } },
+                        plugins: { tooltip: { mode: 'index', intersect: false }, legend: { position: 'top' } }
+                    }
+                });
+            }
+
+            // 实例化千克(kg)图表
+            if (datasetsKg.length > 0) {
+                weightChartInstanceKg = new Chart(ctxKg, {
+                    type: 'line',
+                    data: { labels: dates, datasets: datasetsKg },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        scales: { y: { title: { display: true, text: '体重 (kg)' } } },
+                        plugins: { tooltip: { mode: 'index', intersect: false }, legend: { position: 'top' } }
+                    }
+                });
+            }
         }
 
         // --- niko孕后饮食逻辑 ---
