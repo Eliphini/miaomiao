@@ -526,6 +526,9 @@
             // 显示选中
             document.getElementById(tabId).classList.remove('hidden');
             document.getElementById('btn-' + tabId).className = 'pb-2 px-1 whitespace-nowrap tab-active transition';
+
+            // 记住当前所在标签页
+            localStorage.setItem('catDiaryCurrentTab', tabId);
         }
 
         // --- 小猫管理逻辑 ---
@@ -1071,6 +1074,12 @@
         // --- 启动应用 ---
         window.onload = () => {
             loadData();
+            
+            // 恢复上次访问的标签页
+            const savedTab = localStorage.getItem('catDiaryCurrentTab');
+            if (savedTab && document.getElementById(savedTab)) {
+                switchTab(savedTab);
+            }
         };
     </script>
 </body>
