@@ -777,11 +777,14 @@
                     return null;
                 });
 
+                // 提取统一的主题色
+                const themeColor = isKgCategory ? colors[colorIdxKg % colors.length] : colors[colorIdxG % colors.length];
+
                 const dataset = {
                     label: kitten,
                     data: dataPoints,
-                    borderColor: isKgCategory ? colors[colorIdxKg % colors.length] : colors[colorIdxG % colors.length],
-                    backgroundColor: (isKgCategory ? colors[colorIdxKg % colors.length] : colors[colorIdxG % colors.length]) + '33',
+                    borderColor: themeColor,
+                    backgroundColor: themeColor + '33', // 继承这个半透明背景色，图例圆圈会恢复成半透明格式
                     tension: 0.3,
                     spanGaps: true,
                     pointRadius: 4,
@@ -814,7 +817,21 @@
                     options: {
                         responsive: true, maintainAspectRatio: false,
                         scales: { y: { title: { display: true, text: '体重 (g)' } } },
-                        plugins: { tooltip: { mode: 'index', intersect: false }, legend: { position: 'top' } }
+                        plugins: { 
+                            tooltip: { mode: 'index', intersect: false }, 
+                            legend: { 
+                                position: 'top',
+                                labels: {
+                                    usePointStyle: true,
+                                    pointStyle: 'circle',
+                                    boxWidth: 8,   // 设定为 8px，绝对比 12px 的文字小
+                                    boxHeight: 8,  // 同步限制高度，防止圆形被撑大
+                                    font: {
+                                        size: 12   // 锁定文字大小为 12px
+                                    }
+                                }
+                            } 
+                        }
                     }
                 });
             }
@@ -827,7 +844,21 @@
                     options: {
                         responsive: true, maintainAspectRatio: false,
                         scales: { y: { title: { display: true, text: '体重 (kg)' } } },
-                        plugins: { tooltip: { mode: 'index', intersect: false }, legend: { position: 'top' } }
+                        plugins: { 
+                            tooltip: { mode: 'index', intersect: false }, 
+                            legend: { 
+                                position: 'top',
+                                labels: {
+                                    usePointStyle: true,
+                                    pointStyle: 'circle',
+                                    boxWidth: 8,   // 设定为 8px，绝对比 12px 的文字小
+                                    boxHeight: 8,  // 同步限制高度，防止圆形被撑大
+                                    font: {
+                                        size: 12   // 锁定文字大小为 12px
+                                    }
+                                }
+                            } 
+                        }
                     }
                 });
             }
