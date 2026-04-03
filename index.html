@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>喵喵日记 - 成长与呵护</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Chart.js 用于绘制体重图表 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 引入 FontAwesome 图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fdf2f8',
+                            100: '#fce7f3',
+                            500: '#ec4899',
+                            600: '#db2777',
+                            900: '#831843',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 隐藏滚动条但保留滚动功能 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .tab-active { border-bottom: 2px solid #ec4899; color: #db2777; font-weight: bold; }
+        .tab-inactive { color: #6b7280; }
+        .tab-inactive:hover { color: #ec4899; }
+    </style>
+</head>
+<body class="bg-brand-50 min-h-screen font-sans text-gray-800">
+
+    <!-- 顶部导航栏 -->
+    <header class="bg-white shadow-sm sticky top-0 z-10">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+            <h1 class="text-xl md:text-2xl font-bold text-brand-600 flex items-center gap-2">
+                <i class="fas fa-cat"></i> 喵喵日记
+            </h1>
+            <div class="flex items-center gap-4">
+                <span class="text-xs text-gray-400 hidden md:inline">本地存储版</span>
+                <!-- 隐藏的导入文件域 -->
+                <input type="file" id="import-file" accept=".json" class="hidden" onchange="handleImport(event)">
+                <!-- 导入导出按钮 -->
+                <button onclick="document.getElementById('import-file').click()" class="text-gray-500 hover:text-brand-600 transition text-sm flex items-center gap-1" title="导入本地JSON备份">
+                    <i class="fas fa-file-import"></i> <span class="hidden sm:inline">导入</span>
+                </button>
+                <button onclick="exportData()" class="text-gray-500 hover:text-brand-600 transition text-sm flex items-center gap-1" title="导出为JSON文件备份">
+                    <i class="fas fa-file-export"></i> <span class="hidden sm:inline">导出</span>
+                </button>
+            </div>
+        </div>
+        <!-- 标签页控制 -->
+        <div class="max-w-4xl mx-auto px-4 flex space-x-4 overflow-x-auto no-scrollbar">
+            <button onclick="switchTab('tab-kittens')" id="btn-tab-kittens" class="pb-2 px-1 whitespace-nowrap tab-active transition">
+                <i class="fas fa-weight-scale mr-1"></i>小猫体重
+            </button>
+            <button onclick="switchTab('tab-mother')" id="btn-tab-mother" class="pb-2 px-1 whitespace-nowrap tab-inactive transition">
+                <i class="fas fa-fish mr-1"></i>niko孕后饮食
+            </button>
+            <button onclick="switchTab('tab-guide')" id="btn-tab-guide" class="pb-2 px-1 whitespace-nowrap tab-inactive transition">
+                <i class="fas fa-book-medical mr-1"></i>繁育科普
+            </button>
+            <button onclick="switchTab('tab-wuyazai')" id="btn-tab-wuyazai" class="pb-2 px-1 whitespace-nowrap tab-inactive transition">
+                <i class="fas fa-cat mr-1"></i>无牙仔饮食
+            </button>
+            <button onclick="switchTab('tab-disease')" id="btn-tab-disease" class="pb-2 px-1 whitespace-nowrap tab-inactive transition">
+                <i class="fas fa-notes-medical mr-1"></i>疾病与用药记录
+            </button>
+        </div>
+    </header>
+
+    <!-- 主体内容区 -->
+    <main class="max-w-4xl mx-auto px-4 py-6">
+
+        <!-- ==================== 标签页 1: 小猫体重记录 ==================== -->
+        <div id="tab-kittens" class="space-y-6 block">
+            <!-- 添加小猫配置 -->
+            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-brand-100">
+                <h2 class="text-lg font-bold text-brand-900 mb-4"><i class="fas fa-paw mr-2 text-brand-500"></i>管理小猫成员</h2>
+                <div class="flex flex-wrap gap-2 mb-4" id="kitten-badges-container">
+                    <!-- 小猫标签渲染区 -->
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="new-kitten-name" placeholder="输入小猫昵称 (如: 老大)" class="border rounded-lg px-3 py-2 flex-1 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <button onclick="addKitten()" class="bg-brand-500 hover:bg-brand-600 text-white px-4 py-2 rounded-lg transition shadow-sm">添加</button>
+                </div>
+            </div>
+
+            <!-- 记录今日体重 -->
+            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-brand-100">
+                <h2 class="text-lg font-bold text-brand-900 mb-4"><i class="fas fa-plus-circle mr-2 text-brand-500"></i>记录体重</h2>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="md:col-span-2">
+                        <label class="block text-sm text-gray-600 mb-1">日期与时间</label>
+                        <div class="flex gap-2">
+                            <input type="date" id="weight-date" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <input type="time" id="weight-time" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">选择小猫</label>
+                        <select id="weight-kitten-select" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <!-- 选项动态生成 -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">体重 (克)</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="weight-value" placeholder="例如: 120" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <button onclick="addWeight()" class="bg-brand-500 hover:bg-brand-600 text-white px-4 py-2 rounded-lg transition shadow-sm whitespace-nowrap">记录</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 体重折线图 -->
+            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-brand-100">
+                <h2 class="text-lg font-bold text-brand-900 mb-4"><i class="fas fa-chart-line mr-2 text-brand-500"></i>体重变化趋势</h2>
+                <div class="relative h-64 w-full">
+                    <canvas id="weightChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 体重历史数据表 -->
+            <div class="bg-white rounded-xl shadow-sm border border-brand-100 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead id="weight-table-head" class="bg-brand-50 text-brand-900 text-sm border-b border-brand-100">
+                            <!-- 表头动态生成 -->
+                        </thead>
+                        <tbody id="weight-table-body" class="text-sm">
+                            <!-- 数据动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 标签页 2: niko孕后饮食 ==================== -->
+        <div id="tab-mother" class="space-y-6 hidden">
+            <!-- 饮食输入单 -->
+            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-brand-100">
+                <h2 class="text-lg font-bold text-brand-900 mb-4"><i class="fas fa-utensils mr-2 text-brand-500"></i>添加niko饮食记录</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">日期</label>
+                        <input type="date" id="diet-date" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">时段/餐别</label>
+                        <select id="diet-meal" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="早餐">早餐</option>
+                            <option value="晚餐">晚餐</option>
+                            <option value="加餐/营养品">加餐/营养品</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm text-gray-600 mb-1">食物内容 (若仅记录状态可不填)</label>
+                    <input type="text" id="diet-food" placeholder="例如: 巅峰主食罐头 + 液体钙1支" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm text-gray-600 mb-1">niko状态/备注</label>
+                    <input type="text" id="diet-notes" placeholder="例如: 胃口很好，奶水充足，无气喘" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <button onclick="addDiet()" class="bg-brand-500 hover:bg-brand-600 text-white px-4 py-2 rounded-lg transition shadow-sm w-full md:w-auto">保存niko记录</button>
+            </div>
+
+            <!-- 饮食历史数据表 -->
+            <div class="bg-white rounded-xl shadow-sm border border-brand-100 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[700px]">
+                        <thead class="bg-brand-50 text-brand-900 text-sm border-b border-brand-100">
+                            <tr>
+                                <th class="p-3 font-semibold whitespace-nowrap w-24">日期</th>
+                                <th class="p-3 font-semibold text-center">早餐</th>
+                                <th class="p-3 font-semibold text-center">晚餐</th>
+                                <th class="p-3 font-semibold text-center">加餐/营养品</th>
+                                <th class="p-3 font-semibold text-center w-[25%]">niko状态</th>
+                            </tr>
+                        </thead>
+                        <tbody id="diet-table-body" class="text-sm">
+                            <!-- 数据动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 标签页 3: 繁育科普指南 ==================== -->
+        <div id="tab-guide" class="space-y-6 hidden">
+            <!-- 母猫产后注意事项 -->
+            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-l-4 border-l-brand-500">
+                <h2 class="text-xl font-bold text-brand-900 mb-4"><i class="fas fa-shield-cat mr-2 text-brand-500"></i>母猫产后注意事项</h2>
+                <ul class="space-y-3 text-gray-700">
+                    <li class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                        <div><b>生产期体力补充：</b>生产过程中及刚生完时，可以喂食葡萄糖水、主食罐头来快速补充体力。母猫吃胎盘属于天性，能补充营养，但<b>注意不要让它吃太多（一般吃1-2个即可）</b>，吃多容易导致消化不良或严重腹泻。</div>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                        <div><b>环境与行为保护：</b>提供安静、避光、温暖的产房。千万不要频繁探望。<b>如果母猫叼着小猫挪窝，说明她觉得原处不安全，请不要强行把它们挪回</b>，顺从她的选择并做好新窝保暖即可，强行干预极易导致母猫吞食幼崽。</div>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                        <div><b>产后下奶与营养：</b>全天量供应高热量幼猫粮。<b>为了下奶，建议每天喂食无盐鱼汤、宠物羊奶粉</b>以保证奶水充足。此外，产后失血和哺乳消耗极大，必须额外补充<b>葡萄糖酸钙</b>以及<b>补血补铁的药/营养品（如宠物补血肝精等）</b>。</div>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fas fa-exclamation-triangle text-amber-500 mt-1 mr-2"></i>
+                        <div><b>警惕“产奶热”（产后低血钙）：</b>哺乳期极易发生，表现为<b>急促喘气、肌肉抽搐、体温升高、步伐僵硬</b>。这是危及生命的紧急病症！日常需坚持补充葡萄糖酸钙，一旦发病需立即就医静脉输液。</div>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fas fa-exclamation-triangle text-amber-500 mt-1 mr-2"></i>
+                        <div><b>观察恶露与乳腺：</b>产后1-2周内会排出少量暗红色/黑褐色恶露属正常。若持续出血或有恶臭，警惕子宫发炎。定期检查母猫乳头，若发红、发硬、发烫，警惕乳腺炎。</div>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fas fa-bath text-blue-500 mt-1 mr-2"></i>
+                        <div><b>母猫何时洗澡：</b>建议在<b>小猫完全断奶且母猫恶露排净后（产后约2个月）</b>再洗澡。过早水洗极易导致母猫着凉感冒，且会洗掉母猫身上的熟悉气味，可能导致她不认识并攻击/遗弃小猫。若身体弄脏，用温热的湿毛巾局部擦拭并擦干即可。</div>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 小猫发育时间轴 -->
+            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-brand-100">
+                <h2 class="text-xl font-bold text-brand-900 mb-6"><i class="fas fa-timeline mr-2 text-brand-500"></i>小猫成长时间节点与护理</h2>
+                
+                <div class="relative border-l border-brand-200 ml-3 space-y-8 pb-4">
+                    <!-- 第1周 -->
+                    <div class="relative pl-6">
+                        <div class="absolute w-3 h-3 bg-brand-500 rounded-full -left-[6.5px] top-1.5 ring-4 ring-white"></div>
+                        <h3 class="font-bold text-lg text-brand-800">第 1 周 (出生 0-7 天)</h3>
+                        <p class="text-sm text-gray-600 mt-1">听觉视觉未发育，靠嗅觉找奶。脐带一般在3-5天自然干瘪脱落。</p>
+                        <div class="mt-2 bg-brand-50 p-3 rounded text-sm text-gray-700">
+                            <b>护理重点：</b>保暖（室温需在28-30℃），观察是否都能吃上奶。母猫会舔舐小猫屁股刺激排便。<b>绝对不要强行扒开小猫的眼睛！</b>
+                        </div>
+                    </div>
+
+                    <!-- 第2周 -->
+                    <div class="relative pl-6">
+                        <div class="absolute w-3 h-3 bg-brand-500 rounded-full -left-[6.5px] top-1.5 ring-4 ring-white"></div>
+                        <h3 class="font-bold text-lg text-brand-800">第 2 周 (出生 8-14 天)：开始睁眼</h3>
+                        <p class="text-sm text-gray-600 mt-1">小猫通常在 <b>7-10天左右开始睁眼</b>，刚睁开时眼睛表面有一层蓝膜，视力模糊。14天左右耳道逐渐打开，开始有听觉。</p>
+                    </div>
+
+                    <!-- 第3周 -->
+                    <div class="relative pl-6">
+                        <div class="absolute w-3 h-3 bg-brand-500 rounded-full -left-[6.5px] top-1.5 ring-4 ring-white"></div>
+                        <h3 class="font-bold text-lg text-brand-800">第 3 周 (出生 15-21 天)：学步期</h3>
+                        <p class="text-sm text-gray-600 mt-1">开始长乳牙。小猫能摇摇晃晃地站立和行走。开始有自主排泄意识。</p>
+                        <div class="mt-2 bg-brand-50 p-3 rounded text-sm text-gray-700">
+                            <b>护理重点：</b>可以准备一个边缘极低的矮边猫砂盆（最好用豆腐砂或纸砂，防误食），引导它们认识猫砂。
+                        </div>
+                    </div>
+
+                    <!-- 第4周 -->
+                    <div class="relative pl-6">
+                        <div class="absolute w-3 h-3 bg-brand-500 rounded-full -left-[6.5px] top-1.5 ring-4 ring-white"></div>
+                        <h3 class="font-bold text-lg text-brand-800">第 4 周 (出生 22-28 天)：断奶准备期</h3>
+                        <p class="text-sm text-gray-600 mt-1">小猫活动力增强，开始互相打闹探索。</p>
+                        <div class="mt-2 bg-brand-50 p-3 rounded text-sm text-gray-700">
+                            <b>饮食变化：</b>母猫仍会喂奶，但可以<b>开始尝试辅食</b>。提供用温水或宠物羊奶粉泡软的幼猫粮，或幼猫主食慕斯罐头。
+                        </div>
+                    </div>
+
+                    <!-- 第5-6周 -->
+                    <div class="relative pl-6">
+                        <div class="absolute w-3 h-3 bg-brand-500 rounded-full -left-[6.5px] top-1.5 ring-4 ring-white"></div>
+                        <h3 class="font-bold text-lg text-brand-800">第 5-6 周 (出生 29-42 天)：补充营养</h3>
+                        <p class="text-sm text-gray-600 mt-1">已经基本学会使用猫砂。视力发育完全，眼睛颜色开始向最终颜色转变。</p>
+                        <div class="mt-2 bg-brand-50 p-3 rounded text-sm text-gray-700">
+                            <b>饮食变化：</b>逐渐减少猫粮的泡软程度，向干粮过渡。<b>此时需要额外补充营养</b>：可添加适量宠物微量元素、牛磺酸、幼猫营养膏或水煮鸡胸肉碎。
+                        </div>
+                    </div>
+
+                    <!-- 第7-8周 -->
+                    <div class="relative pl-6">
+                        <div class="absolute w-3 h-3 bg-brand-500 rounded-full -left-[6.5px] top-1.5 ring-4 ring-white"></div>
+                        <h3 class="font-bold text-lg text-brand-800">第 7-8 周 (出生 43-56 天)：完全断奶与疫苗</h3>
+                        <p class="text-sm text-gray-600 mt-1">可以完全独立吃干粮和喝水，<b>完成断奶</b>。肠胃功能趋于完善。</p>
+                        <div class="mt-2 bg-brand-50 p-3 rounded text-sm text-gray-700">
+                            <b>医疗规划：</b>满8周龄，且体重达到 <b>0.8-1kg</b> 且身体完全健康的情况下，可以安排进行<b>首次体内外驱虫</b>和<b>接种第一针猫三联疫苗</b>。
+                        </div>
+                    </div>
+
+                    <!-- 第3个月及以后 -->
+                    <div class="relative pl-6">
+                        <div class="absolute w-3 h-3 bg-brand-500 rounded-full -left-[6.5px] top-1.5 ring-4 ring-white"></div>
+                        <h3 class="font-bold text-lg text-brand-800">第 3 个月以上 (疫苗期与首次洗澡)</h3>
+                        <p class="text-sm text-gray-600 mt-1">小猫免疫系统逐渐建立，进入社会化和探索的黄金期。</p>
+                        <div class="mt-2 bg-brand-50 p-3 rounded text-sm text-gray-700">
+                            <b>洗澡绝对禁忌：</b>小猫<b>至少要等3个月大，且打完基础核心疫苗一周后</b>才能进行首次水洗！在此之前母猫会帮它们舔舐清理。如果不小心沾到屎尿，用宠物专用湿巾或温湿毛巾局部擦拭并立即吹干即可。<b>过早水洗极易导致幼猫应激、失温致死或诱发严重疾病！</b>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 标签页 4: 无牙仔饮食 ==================== -->
+        <div id="tab-wuyazai" class="space-y-6 hidden">
+            <!-- 饮食输入单 -->
+            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-blue-100">
+                <h2 class="text-lg font-bold text-blue-900 mb-4"><i class="fas fa-utensils mr-2 text-blue-500"></i>添加无牙仔饮食记录</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">日期</label>
+                        <input type="date" id="wuyazai-date" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">时段/餐别</label>
+                        <select id="wuyazai-meal" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="早餐">早餐</option>
+                            <option value="晚餐">晚餐</option>
+                            <option value="加餐/营养品">加餐/营养品</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm text-gray-600 mb-1">食物内容 (若仅记录状态可不填)</label>
+                    <input type="text" id="wuyazai-food" placeholder="例如: 处方罐头 / 营养膏" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm text-gray-600 mb-1">无牙仔状态/备注</label>
+                    <input type="text" id="wuyazai-notes" placeholder="例如: 精神好转，大便正常，后腿有力" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <button onclick="addWuyazaiDiet()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition shadow-sm w-full md:w-auto">保存无牙仔记录</button>
+            </div>
+
+            <!-- 饮食历史数据表 -->
+            <div class="bg-white rounded-xl shadow-sm border border-blue-100 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[700px]">
+                        <thead class="bg-blue-50 text-blue-900 text-sm border-b border-blue-100">
+                            <tr>
+                                <th class="p-3 font-semibold whitespace-nowrap w-24">日期</th>
+                                <th class="p-3 font-semibold text-center">早餐</th>
+                                <th class="p-3 font-semibold text-center">晚餐</th>
+                                <th class="p-3 font-semibold text-center">加餐/营养品</th>
+                                <th class="p-3 font-semibold text-center w-[25%]">无牙仔状态</th>
+                            </tr>
+                        </thead>
+                        <tbody id="wuyazai-table-body" class="text-sm">
+                            <!-- 数据动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 标签页 5: 疾病与用药记录 ==================== -->
+        <div id="tab-disease" class="space-y-6 hidden">
+            
+            <!-- 疾病输入单 -->
+            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-purple-100">
+                <h2 class="text-lg font-bold text-purple-900 mb-4"><i class="fas fa-notes-medical mr-2 text-purple-500"></i>添加生病护理记录</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">日期</label>
+                        <input type="date" id="disease-date" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">生病猫咪名字</label>
+                        <input type="text" id="disease-cat" placeholder="例如: 小黑 / niko" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm text-gray-600 mb-1">观察症状</label>
+                    <input type="text" id="disease-symptom" placeholder="例如: 后腿无力，走路摇晃" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-purple-500">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm text-gray-600 mb-1">用药治疗与状态备注</label>
+                    <input type="text" id="disease-treatment" placeholder="例如: 喂食甲钴胺半片，精神不佳" class="border rounded-lg px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-purple-500">
+                </div>
+                <button onclick="addDiseaseRecord()" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg transition shadow-sm w-full md:w-auto">保存疾病记录</button>
+            </div>
+
+            <!-- 疾病历史数据表 -->
+            <div class="bg-white rounded-xl shadow-sm border border-purple-100 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[700px]">
+                        <thead class="bg-purple-50 text-purple-900 text-sm border-b border-purple-100">
+                            <tr>
+                                <th class="p-3 font-semibold whitespace-nowrap w-24">日期</th>
+                                <th class="p-3 font-semibold text-center w-24">病猫</th>
+                                <th class="p-3 font-semibold text-center w-[30%]">症状表现</th>
+                                <th class="p-3 font-semibold text-center">用药治疗与状态</th>
+                            </tr>
+                        </thead>
+                        <tbody id="disease-table-body" class="text-sm">
+                            <!-- 数据动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 猫咪多发性神经炎科普 (移至此处) -->
+            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-l-4 border-l-purple-500 mt-6">
+                <h2 class="text-xl font-bold text-purple-900 mb-4"><i class="fas fa-brain mr-2 text-purple-500"></i>警惕：猫咪多发性神经炎（后躯无力）</h2>
+                <p class="text-sm text-gray-600 mb-3">多发性神经炎通常是由<b>维生素B族严重缺乏（尤其是维生素B1）</b>引起的神经系统病变。产后母猫因大量消耗、哺乳或营养没跟上极易诱发。</p>
+                <ul class="space-y-3 text-gray-700">
+                    <li class="flex items-start">
+                        <i class="fas fa-search text-purple-400 mt-1 mr-2"></i>
+                        <div><b>典型症状观察：</b><br>
+                        • <b>初期</b>：食欲衰退、呕吐、精神沉郁，不愿走动。<br>
+                        • <b>中期（危险信号）</b>：<b>后躯无力、走路摇摇晃晃（像喝醉酒）、无法跳跃上高处</b>、后腿踩棉花感，部分猫咪前肢也可能受累。<br>
+                        • <b>后期</b>：完全瘫痪、肌肉萎缩、瞳孔散大、甚至抽搐休克。</div>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fas fa-pills text-purple-400 mt-1 mr-2"></i>
+                        <div><b>紧急干预与用药：</b><br>
+                        一旦发现后腿无力，<b>请立即就医</b>！切勿拖延。临床常通过皮下或肌肉注射大剂量<b>维生素B1</b>或复合维生素B进行急救。<br>
+                        <b>居家康复/预防：</b>口服 <b>甲钴胺（维生素B12的衍生物，修复神经极佳）</b> 和 <b>猫用复合维生素B族片</b>，坚持服用直至完全康复。</div>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fas fa-ban text-red-400 mt-1 mr-2"></i>
+                        <div><b>饮食禁忌：</b>患病或产后恢复期间，<b>绝对禁止喂食生鱼肉</b>（生鱼体内含有破坏维生素B1的硫胺素酶）。确保主食营养全面，必要时可额外补充营养膏。</div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 简易提示框 Toast -->
+    <div id="toast" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-4 py-2 rounded shadow-lg transition-opacity duration-300 opacity-0 pointer-events-none z-50">
+        提示信息
+    </div>
+
+    <!-- 核心逻辑 JavaScript -->
+    <script>
+        // --- 状态管理 ---
+        let state = {
+            kittens: ['老大', '老二'],
+            weights: [], // { id, date, kitten, weight }
+            diet: [],    // niko的饮食
+            wuyazaiDiet: [], // 无牙仔的饮食
+            diseaseRecords: [] // 疾病记录
+        };
+
+        let weightChartInstance = null;
+
+        // --- 初始化与本地存储 ---
+        function loadData() {
+            const saved = localStorage.getItem('catBreedingData');
+            if (saved) {
+                state = JSON.parse(saved);
+                // 兼容旧数据：如果没有 time 字段，给一个空字符串
+                if (state.weights) {
+                    state.weights.forEach(w => { if (w.time === undefined) w.time = ''; });
+                }
+                // 兼容旧数据：初始化无牙仔饮食数组
+                if (!state.wuyazaiDiet) {
+                    state.wuyazaiDiet = [];
+                }
+                // 兼容旧数据：初始化疾病记录数组
+                if (!state.diseaseRecords) {
+                    state.diseaseRecords = [];
+                }
+            }
+            // 设置默认日期和时间为当前时间
+            const now = new Date();
+            const today = now.toISOString().split('T')[0];
+            const currentTime = now.toTimeString().slice(0, 5); // 格式 HH:MM
+            
+            document.getElementById('weight-date').value = today;
+            const timeInput = document.getElementById('weight-time');
+            if(timeInput) timeInput.value = currentTime;
+            
+            document.getElementById('diet-date').value = today;
+            if(document.getElementById('wuyazai-date')) document.getElementById('wuyazai-date').value = today;
+            if(document.getElementById('disease-date')) document.getElementById('disease-date').value = today;
+            
+            updateUI();
+        }
+
+        function saveData() {
+            localStorage.setItem('catBreedingData', JSON.stringify(state));
+            updateUI();
+        }
+
+        // --- 提示框 ---
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        // --- UI 更新汇总 ---
+        function updateUI() {
+            renderKittenBadges();
+            renderKittenSelect();
+            renderWeightTable();
+            renderChart();
+            renderDietList();
+            renderWuyazaiDietList();
+            renderDiseaseList();
+        }
+
+        // --- 标签页切换 ---
+        function switchTab(tabId) {
+            // 隐藏所有
+            document.getElementById('tab-kittens').classList.add('hidden');
+            document.getElementById('tab-mother').classList.add('hidden');
+            document.getElementById('tab-wuyazai').classList.add('hidden');
+            document.getElementById('tab-guide').classList.add('hidden');
+            document.getElementById('tab-disease').classList.add('hidden');
+            
+            // 重置按钮样式
+            document.getElementById('btn-tab-kittens').className = 'pb-2 px-1 whitespace-nowrap tab-inactive transition';
+            document.getElementById('btn-tab-mother').className = 'pb-2 px-1 whitespace-nowrap tab-inactive transition';
+            document.getElementById('btn-tab-wuyazai').className = 'pb-2 px-1 whitespace-nowrap tab-inactive transition';
+            document.getElementById('btn-tab-guide').className = 'pb-2 px-1 whitespace-nowrap tab-inactive transition';
+            document.getElementById('btn-tab-disease').className = 'pb-2 px-1 whitespace-nowrap tab-inactive transition';
+
+            // 显示选中
+            document.getElementById(tabId).classList.remove('hidden');
+            document.getElementById('btn-' + tabId).className = 'pb-2 px-1 whitespace-nowrap tab-active transition';
+        }
+
+        // --- 小猫管理逻辑 ---
+        function renderKittenBadges() {
+            const container = document.getElementById('kitten-badges-container');
+            container.innerHTML = state.kittens.map(k => `
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-brand-100 text-brand-800">
+                    ${k}
+                    <button onclick="removeKitten('${k}')" class="ml-2 text-brand-500 hover:text-brand-700 focus:outline-none">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </span>
+            `).join('');
+        }
+
+        function renderKittenSelect() {
+            const select = document.getElementById('weight-kitten-select');
+            select.innerHTML = state.kittens.map(k => `<option value="${k}">${k}</option>`).join('');
+        }
+
+        function addKitten() {
+            const input = document.getElementById('new-kitten-name');
+            const name = input.value.trim();
+            if (!name) { showToast('请输入小猫昵称'); return; }
+            if (state.kittens.includes(name)) { showToast('该昵称已存在'); return; }
+            
+            state.kittens.push(name);
+            input.value = '';
+            saveData();
+            showToast('添加小猫成功');
+        }
+
+        function removeKitten(name) {
+            // 询问确认，以防误删
+            state.kittens = state.kittens.filter(k => k !== name);
+            // 这里我们保留历史体重数据，只从选项中移除
+            saveData();
+            showToast(`已移除标签 ${name}`);
+        }
+
+        // --- 体重管理逻辑 ---
+        function addWeight() {
+            const date = document.getElementById('weight-date').value;
+            const time = document.getElementById('weight-time').value || '';
+            const kitten = document.getElementById('weight-kitten-select').value;
+            const weightStr = document.getElementById('weight-value').value;
+            
+            if (!date || !kitten || !weightStr) {
+                showToast('请填写完整信息');
+                return;
+            }
+
+            const weight = parseFloat(weightStr);
+            
+            // 检查是否已存在同日期、同时段、同小猫的记录，如果是则更新
+            const existingIndex = state.weights.findIndex(w => w.date === date && (w.time || '') === time && w.kitten === kitten);
+            if (existingIndex >= 0) {
+                state.weights[existingIndex].weight = weight;
+                showToast('已更新该时段体重');
+            } else {
+                state.weights.push({
+                    id: Date.now().toString(),
+                    date: date,
+                    time: time,
+                    kitten: kitten,
+                    weight: weight
+                });
+                showToast('记录成功');
+            }
+            
+            document.getElementById('weight-value').value = '';
+            saveData();
+        }
+
+        function deleteSingleWeight(id) {
+            state.weights = state.weights.filter(w => w.id !== id);
+            saveData();
+            showToast('已删除记录');
+        }
+
+        function deleteWeightGroup(date, time) {
+            if(confirm(`确定要删除 ${date} ${time ? time : ''} 的所有体重记录吗？`)) {
+                state.weights = state.weights.filter(w => !(w.date === date && (w.time || '') === time));
+                saveData();
+                showToast('已删除该时段所有记录');
+            }
+        }
+
+        function renderWeightTable() {
+            const thead = document.getElementById('weight-table-head');
+            const tbody = document.getElementById('weight-table-body');
+            
+            // 1. 动态生成表头 (列为：日期/时间 | 小猫A | 小猫B | 操作)
+            let headerHtml = `<tr>
+                <th class="p-3 font-semibold whitespace-nowrap">日期与时间</th>`;
+            state.kittens.forEach(k => {
+                headerHtml += `<th class="p-3 font-semibold text-center">${k} (g)</th>`;
+            });
+            headerHtml += `<th class="p-3 font-semibold text-right">操作</th></tr>`;
+            thead.innerHTML = headerHtml;
+
+            // 2. 将数据按 日期+时间 分组
+            const groups = {}; 
+            state.weights.forEach(w => {
+                const timeStr = w.time || '';
+                const key = `${w.date} ${timeStr}`.trim();
+                if (!groups[key]) {
+                    groups[key] = { date: w.date, time: timeStr, records: {} };
+                }
+                groups[key].records[w.kitten] = { weight: w.weight, id: w.id };
+            });
+
+            // 3. 按时间倒序排序
+            const sortedKeys = Object.keys(groups).sort((a, b) => {
+                if (a > b) return -1;
+                if (a < b) return 1;
+                return 0;
+            });
+
+            if (sortedKeys.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${state.kittens.length + 2}" class="p-4 text-center text-gray-400">暂无体重记录</td></tr>`;
+                return;
+            }
+
+            // 4. 渲染表格主体
+            tbody.innerHTML = sortedKeys.map(key => {
+                const group = groups[key];
+                const displayTime = group.time ? `<span class="bg-gray-100 text-gray-500 text-xs px-2 py-1 rounded ml-2">${group.time}</span>` : '';
+                
+                let rowHtml = `<tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                    <td class="p-3 text-gray-700 font-medium whitespace-nowrap flex items-center">${group.date}${displayTime}</td>`;
+                
+                state.kittens.forEach(k => {
+                    const record = group.records[k];
+                    if (record) {
+                        rowHtml += `<td class="p-3 text-brand-600 font-bold text-center group relative">
+                            ${record.weight}
+                            <button onclick="deleteSingleWeight('${record.id}')" class="hidden group-hover:inline-flex absolute top-1/2 right-2 transform -translate-y-1/2 w-5 h-5 bg-red-100 text-red-500 rounded-full items-center justify-center text-xs hover:bg-red-200 transition" title="删除单条">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </td>`;
+                    } else {
+                        rowHtml += `<td class="p-3 text-gray-300 text-center">-</td>`;
+                    }
+                });
+
+                rowHtml += `<td class="p-3 text-right whitespace-nowrap">
+                    <button onclick="deleteWeightGroup('${group.date}', '${group.time}')" class="text-red-400 hover:text-red-600 transition text-sm">删除时段</button>
+                </td></tr>`;
+                
+                return rowHtml;
+            }).join('');
+        }
+
+        // --- 图表绘制逻辑 ---
+        function renderChart() {
+            const ctx = document.getElementById('weightChart').getContext('2d');
+            
+            // 获取所有不重复且排序后的 日期+时间 作为X轴标签
+            const labelsSet = new Set();
+            state.weights.forEach(w => {
+                const timeStr = w.time ? ` ${w.time}` : '';
+                labelsSet.add(`${w.date}${timeStr}`);
+            });
+            const dates = Array.from(labelsSet).sort();
+            
+            // 为每只小猫生成一个 Dataset
+            const colors = ['#ec4899', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444'];
+            
+            const datasets = state.kittens.map((kitten, index) => {
+                const dataPoints = dates.map(dateTime => {
+                    const parts = dateTime.split(' ');
+                    const datePart = parts[0];
+                    const timePart = parts[1] || '';
+                    
+                    const record = state.weights.find(w => w.date === datePart && (w.time || '') === timePart && w.kitten === kitten);
+                    return record ? record.weight : null;
+                });
+
+                return {
+                    label: kitten,
+                    data: dataPoints,
+                    borderColor: colors[index % colors.length],
+                    backgroundColor: colors[index % colors.length] + '33',
+                    tension: 0.3,
+                    spanGaps: true,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                };
+            });
+
+            if (weightChartInstance) {
+                weightChartInstance.destroy();
+            }
+
+            weightChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            title: { display: true, text: '体重 (克)' }
+                        }
+                    },
+                    plugins: {
+                        tooltip: { mode: 'index', intersect: false },
+                        legend: { position: 'top' }
+                    }
+                }
+            });
+        }
+
+        // --- niko孕后饮食逻辑 ---
+        function addDiet() {
+            const date = document.getElementById('diet-date').value;
+            const meal = document.getElementById('diet-meal').value;
+            const food = document.getElementById('diet-food').value.trim();
+            const notes = document.getElementById('diet-notes').value.trim();
+
+            if (!date || (!food && !notes)) {
+                showToast('请填写食物内容或niko状态');
+                return;
+            }
+
+            state.diet.push({
+                id: Date.now().toString(),
+                date: date,
+                meal: meal,
+                food: food,
+                notes: notes
+            });
+
+            document.getElementById('diet-food').value = '';
+            document.getElementById('diet-notes').value = '';
+            saveData();
+            showToast('niko饮食记录已保存');
+        }
+
+        function deleteDiet(id) {
+            state.diet = state.diet.filter(d => d.id !== id);
+            saveData();
+            showToast('已删除记录');
+        }
+
+        function renderDietList() {
+            const tbody = document.getElementById('diet-table-body');
+            
+            const groups = {};
+            state.diet.forEach(d => {
+                if (!groups[d.date]) groups[d.date] = { '早餐': [], '晚餐': [], '加餐/营养品': [], 'statuses': [] };
+                let mealType = d.meal;
+                if (mealType === '午餐') mealType = '加餐/营养品';
+                if (d.food && groups[d.date][mealType]) groups[d.date][mealType].push(d);
+                if (d.notes) groups[d.date]['statuses'].push(d);
+            });
+
+            const sortedDates = Object.keys(groups).sort((a, b) => new Date(b) - new Date(a));
+
+            if (sortedDates.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-400">暂无niko记录</td></tr>`;
+                return;
+            }
+
+            const meals = ['早餐', '晚餐', '加餐/营养品'];
+
+            tbody.innerHTML = sortedDates.map(date => {
+                const dayData = groups[date];
+                let rowHtml = `<tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                    <td class="p-3 text-gray-700 font-medium whitespace-nowrap align-top pt-4">${date}</td>`;
+                
+                meals.forEach(meal => {
+                    rowHtml += `<td class="p-3 align-top border-l border-dashed border-gray-100">`;
+                    if (dayData[meal].length > 0) {
+                        rowHtml += `<div class="space-y-1.5 mt-1">`;
+                        dayData[meal].forEach(record => {
+                            rowHtml += `
+                                <div class="group flex items-start text-xs text-brand-800 transition-all hover:text-brand-600">
+                                    <span class="break-words flex-1 font-medium leading-relaxed">${record.food}</span>
+                                    <button onclick="deleteDiet('${record.id}')" class="opacity-0 group-hover:opacity-100 ml-1 mt-[2px] w-4 h-4 text-red-400 hover:text-red-600 flex items-center justify-center transition flex-shrink-0" title="删除">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            `;
+                        });
+                        rowHtml += `</div>`;
+                    } else {
+                        rowHtml += `<div class="text-gray-200 text-center text-xs mt-1">-</div>`;
+                    }
+                    rowHtml += `</td>`;
+                });
+                
+                rowHtml += `<td class="p-3 align-top border-l border-dashed border-gray-100 bg-brand-50/40">`;
+                if (dayData['statuses'].length > 0) {
+                    rowHtml += `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">`;
+                    dayData['statuses'].forEach(record => {
+                        let displayMeal = record.meal;
+                        if (displayMeal === '午餐' || displayMeal === '加餐/营养品') displayMeal = '加餐';
+                        
+                        rowHtml += `
+                            <div class="group flex items-center text-gray-600 transition-all hover:text-gray-900">
+                                <span class="text-brand-500 font-bold mr-1">[${displayMeal}]</span>
+                                <span class="break-words">${record.notes}</span>
+                                <button onclick="deleteDiet('${record.id}')" class="opacity-0 group-hover:opacity-100 ml-1 w-4 h-4 text-red-400 hover:text-red-600 flex items-center justify-center transition" title="删除">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        `;
+                    });
+                    rowHtml += `</div>`;
+                } else {
+                    rowHtml += `<div class="text-gray-200 text-center text-xs mt-2">-</div>`;
+                }
+                rowHtml += `</td></tr>`;
+                return rowHtml;
+            }).join('');
+        }
+
+        // --- 无牙仔饮食逻辑 ---
+        function addWuyazaiDiet() {
+            const date = document.getElementById('wuyazai-date').value;
+            const meal = document.getElementById('wuyazai-meal').value;
+            const food = document.getElementById('wuyazai-food').value.trim();
+            const notes = document.getElementById('wuyazai-notes').value.trim();
+
+            if (!date || (!food && !notes)) {
+                showToast('请填写食物内容或无牙仔状态');
+                return;
+            }
+
+            state.wuyazaiDiet.push({
+                id: Date.now().toString(),
+                date: date,
+                meal: meal,
+                food: food,
+                notes: notes
+            });
+
+            document.getElementById('wuyazai-food').value = '';
+            document.getElementById('wuyazai-notes').value = '';
+            saveData();
+            showToast('无牙仔饮食记录已保存');
+        }
+
+        function deleteWuyazaiDiet(id) {
+            state.wuyazaiDiet = state.wuyazaiDiet.filter(d => d.id !== id);
+            saveData();
+            showToast('已删除无牙仔记录');
+        }
+
+        function renderWuyazaiDietList() {
+            const tbody = document.getElementById('wuyazai-table-body');
+            
+            const groups = {};
+            state.wuyazaiDiet.forEach(d => {
+                if (!groups[d.date]) groups[d.date] = { '早餐': [], '晚餐': [], '加餐/营养品': [], 'statuses': [] };
+                let mealType = d.meal;
+                if (mealType === '午餐') mealType = '加餐/营养品';
+                if (d.food && groups[d.date][mealType]) groups[d.date][mealType].push(d);
+                if (d.notes) groups[d.date]['statuses'].push(d);
+            });
+
+            const sortedDates = Object.keys(groups).sort((a, b) => new Date(b) - new Date(a));
+
+            if (sortedDates.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-400">暂无无牙仔记录</td></tr>`;
+                return;
+            }
+
+            const meals = ['早餐', '晚餐', '加餐/营养品'];
+
+            tbody.innerHTML = sortedDates.map(date => {
+                const dayData = groups[date];
+                let rowHtml = `<tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                    <td class="p-3 text-gray-700 font-medium whitespace-nowrap align-top pt-4">${date}</td>`;
+                
+                meals.forEach(meal => {
+                    rowHtml += `<td class="p-3 align-top border-l border-dashed border-gray-100">`;
+                    if (dayData[meal].length > 0) {
+                        rowHtml += `<div class="space-y-1.5 mt-1">`;
+                        dayData[meal].forEach(record => {
+                            rowHtml += `
+                                <div class="group flex items-start text-xs text-blue-800 transition-all hover:text-blue-600">
+                                    <span class="break-words flex-1 font-medium leading-relaxed">${record.food}</span>
+                                    <button onclick="deleteWuyazaiDiet('${record.id}')" class="opacity-0 group-hover:opacity-100 ml-1 mt-[2px] w-4 h-4 text-red-400 hover:text-red-600 flex items-center justify-center transition flex-shrink-0" title="删除">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            `;
+                        });
+                        rowHtml += `</div>`;
+                    } else {
+                        rowHtml += `<div class="text-gray-200 text-center text-xs mt-1">-</div>`;
+                    }
+                    rowHtml += `</td>`;
+                });
+                
+                rowHtml += `<td class="p-3 align-top border-l border-dashed border-gray-100 bg-blue-50/40">`;
+                if (dayData['statuses'].length > 0) {
+                    rowHtml += `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">`;
+                    dayData['statuses'].forEach(record => {
+                        let displayMeal = record.meal;
+                        if (displayMeal === '午餐' || displayMeal === '加餐/营养品') displayMeal = '加餐';
+                        
+                        rowHtml += `
+                            <div class="group flex items-center text-gray-600 transition-all hover:text-gray-900">
+                                <span class="text-blue-500 font-bold mr-1">[${displayMeal}]</span>
+                                <span class="break-words">${record.notes}</span>
+                                <button onclick="deleteWuyazaiDiet('${record.id}')" class="opacity-0 group-hover:opacity-100 ml-1 w-4 h-4 text-red-400 hover:text-red-600 flex items-center justify-center transition" title="删除">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        `;
+                    });
+                    rowHtml += `</div>`;
+                } else {
+                    rowHtml += `<div class="text-gray-200 text-center text-xs mt-2">-</div>`;
+                }
+                rowHtml += `</td></tr>`;
+                return rowHtml;
+            }).join('');
+        }
+
+        // --- 疾病与用药记录逻辑 ---
+        function addDiseaseRecord() {
+            const date = document.getElementById('disease-date').value;
+            const cat = document.getElementById('disease-cat').value.trim();
+            const symptom = document.getElementById('disease-symptom').value.trim();
+            const treatment = document.getElementById('disease-treatment').value.trim();
+
+            if (!date || !cat || (!symptom && !treatment)) {
+                showToast('请填写日期、病猫名字以及症状或治疗方案');
+                return;
+            }
+
+            state.diseaseRecords.push({
+                id: Date.now().toString(),
+                date: date,
+                cat: cat,
+                symptom: symptom,
+                treatment: treatment
+            });
+
+            document.getElementById('disease-symptom').value = '';
+            document.getElementById('disease-treatment').value = '';
+            saveData();
+            showToast('疾病护理记录已保存');
+        }
+
+        function deleteDiseaseRecord(id) {
+            state.diseaseRecords = state.diseaseRecords.filter(d => d.id !== id);
+            saveData();
+            showToast('已删除疾病记录');
+        }
+
+        function renderDiseaseList() {
+            const tbody = document.getElementById('disease-table-body');
+            
+            const sortedRecords = [...state.diseaseRecords].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            if (sortedRecords.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-gray-400">暂无生病护理记录</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = sortedRecords.map(record => {
+                return `
+                <tr class="border-b border-gray-100 hover:bg-gray-50 transition group">
+                    <td class="p-3 text-gray-700 font-medium whitespace-nowrap align-top">${record.date}</td>
+                    <td class="p-3 align-top font-bold text-purple-700 text-center">${record.cat}</td>
+                    <td class="p-3 align-top text-gray-600 break-words text-sm">${record.symptom || '-'}</td>
+                    <td class="p-3 align-top text-gray-600 break-words text-sm relative">
+                        ${record.treatment || '-'}
+                        <button onclick="deleteDiseaseRecord('${record.id}')" class="opacity-0 group-hover:opacity-100 absolute top-1/2 right-2 transform -translate-y-1/2 w-5 h-5 bg-red-100 text-red-500 rounded-full flex items-center justify-center hover:bg-red-200 transition shadow-sm" title="删除记录">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        // --- 导入导出逻辑 ---
+        function exportData() {
+            // 将数据格式化为美观的 JSON 字符串
+            const dataStr = JSON.stringify(state, null, 2);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            
+            // 创建隐藏的下载链接
+            const a = document.createElement('a');
+            const date = new Date().toISOString().split('T')[0];
+            a.href = url;
+            a.download = `cat_breeding_data_${date}.json`; // 动态生成包含日期的文件名
+            
+            document.body.appendChild(a);
+            a.click();
+            
+            // 清理
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('数据导出成功，请妥善保存');
+        }
+
+        function handleImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedState = JSON.parse(e.target.result);
+                    
+                    // 简单的合法性检查并向下兼容合并数据
+                    if (importedState && typeof importedState === 'object') {
+                        state = {
+                            kittens: importedState.kittens || [],
+                            weights: importedState.weights || [],
+                            diet: importedState.diet || [],
+                            wuyazaiDiet: importedState.wuyazaiDiet || [],
+                            diseaseRecords: importedState.diseaseRecords || []
+                        };
+                        saveData(); // 保存到本地并刷新 UI
+                        showToast('数据导入成功，界面已刷新');
+                    } else {
+                        showToast('导入失败：数据格式不正确');
+                    }
+                } catch (error) {
+                    console.error("Parse error:", error);
+                    showToast('导入失败：文件损坏或非规范JSON格式');
+                }
+                
+                // 清空 input value，允许用户连续导入同一个文件
+                event.target.value = '';
+            };
+            
+            reader.readAsText(file);
+        }
+
+        // --- 启动应用 ---
+        window.onload = () => {
+            loadData();
+        };
+    </script>
+</body>
+</html>
